@@ -1,0 +1,460 @@
+
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Társasház Manager</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f6f8;color:#273444}
+header{background:white;padding:20px 6%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e7eb}
+.logo{font-size:21px;font-weight:bold;color:#243b53}
+.logo span{color:#2563eb}
+nav{display:flex;gap:12px}
+button{border:0;border-radius:5px;padding:11px 16px;cursor:pointer;font-weight:bold}
+nav button{background:none;color:#374151}
+.container{max-width:1100px;margin:35px auto;padding:0 18px}
+.card{background:white;padding:25px;border:1px solid #e5e7eb;border-radius:9px;margin-bottom:22px}
+h1{font-size:27px;margin-bottom:10px}
+h2{font-size:19px;margin-bottom:18px}
+p{line-height:1.5;color:#6b7280}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{display:flex;flex-direction:column;gap:7px}
+.full{grid-column:1/-1}
+label{font-size:13px;font-weight:bold}
+input,select,textarea{width:100%;padding:12px;border:1px solid #d5dae1;border-radius:5px;font-size:14px;background:white}
+textarea{min-height:110px}
+.primary{background:#2563eb;color:white}
+.secondary{background:#e5e7eb;color:#333}
+.danger{background:#fee2e2;color:#b91c1c}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.hidden{display:none!important}
+.notice{padding:14px;border-radius:6px;margin-bottom:18px;background:#dcfce7;color:#166534}
+.error{color:#b91c1c;margin-top:12px;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+.stat{background:white;border:1px solid #e5e7eb;padding:18px;border-radius:8px}
+.stat strong{display:block;font-size:27px;margin-top:8px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.filters>*{max-width:240px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:680px}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #eee;font-size:13px}
+th{background:#f9fafb;color:#6b7280}
+.status{padding:5px 9px;border-radius:15px;background:#fef3c7;color:#92400e}
+.status.done{background:#dcfce7;color:#166534}
+.status.progress{background:#dbeafe;color:#1e40af}
+.small{padding:7px 9px;font-size:12px;margin:2px}
+footer{text-align:center;padding:30px;color:#999;font-size:12px}
+@media(max-width:650px){
+header{flex-direction:column;gap:15px}
+.formgrid,.stats{grid-template-columns:1fr}
+.full{grid-column:auto}
+.card{padding:18px}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">TÁRSASHÁZ<span> MANAGER</span></div>
+<nav>
+<button onclick="showPage('home')">Hibabejelentés</button>
+<button onclick="showPage('login')">Admin belépés</button>
+</nav>
+</header>
+
+<main class="container">
+
+<section id="homePage">
+<h1>Hibabejelentő rendszer</h1>
+<p>Kérjük, válassza ki a társasházat, és töltse ki a hibabejelentő űrlapot.</p>
+<div id="success" class="notice hidden"></div>
+<div id="publicError" class="error"></div>
+
+<div class="card">
+<h2>Új hibabejelentés</h2>
+<form id="reportForm">
+<div class="formgrid">
+<div class="field full">
+<label>Társasház *</label>
+<select id="property" required>
+<option value="">Társasházak betöltése...</option>
+</select>
+</div>
+<div class="field">
+<label>Bejelentő neve *</label>
+<input id="name" required maxlength="120">
+</div>
+<div class="field">
+<label>E-mail cím *</label>
+<input id="email" type="email" required maxlength="254">
+</div>
+<div class="field">
+<label>Telefonszám</label>
+<input id="phone" type="tel" maxlength="40">
+</div>
+<div class="field">
+<label>Emelet</label>
+<input id="floor" maxlength="30">
+</div>
+<div class="field">
+<label>Lakásszám</label>
+<input id="apartment" maxlength="30">
+</div>
+<div class="field">
+<label>Kategória *</label>
+<select id="category" required>
+<option value="">Válasszon</option>
+<option>Vízvezeték / Csőtörés</option>
+<option>Elektromos hiba</option>
+<option>Lift meghibásodás</option>
+<option>Fűtés / Melegvíz</option>
+<option>Kaputelefon</option>
+<option>Takarítás</option>
+<option>Közös terület</option>
+<option>Beázás</option>
+<option>Egyéb</option>
+</select>
+</div>
+<div class="field">
+<label>Sürgősség *</label>
+<select id="priority">
+<option>Normál</option>
+<option>Sürgős</option>
+<option>Azonnali intézkedést igényel</option>
+</select>
+</div>
+<div class="field full">
+<label>Hiba leírása *</label>
+<textarea id="description" required maxlength="5000"></textarea>
+</div>
+</div>
+<div class="actions">
+<button class="primary" type="submit">Bejelentés elküldése</button>
+<button class="secondary" type="reset">Űrlap törlése</button>
+</div>
+</form>
+</div>
+</section>
+
+<section id="loginPage" class="hidden">
+<div class="card" style="max-width:420px;margin:50px auto">
+<h2>Adminisztrátori belépés</h2>
+<form id="loginForm">
+<div class="field">
+<label>E-mail cím</label>
+<input id="adminEmail" type="email" required>
+</div>
+<div class="field" style="margin-top:15px">
+<label>Jelszó</label>
+<input id="adminPassword" type="password" required>
+</div>
+<div class="actions">
+<button class="primary" type="submit">Belépés</button>
+</div>
+<p id="loginError" class="error"></p>
+</form>
+</div>
+</section>
+
+<section id="adminPage" class="hidden">
+<h1>Adminisztráció</h1>
+<p>Társasházak és hibabejelentések központi kezelése.</p>
+<div class="actions" style="margin-bottom:20px">
+<button class="danger" onclick="logout()">Kijelentkezés</button>
+<button class="secondary" onclick="loadAdminData()">Frissítés</button>
+</div>
+
+<div class="stats">
+<div class="stat">Összes bejelentés<strong id="total">0</strong></div>
+<div class="stat">Folyamatban<strong id="progress">0</strong></div>
+<div class="stat">Lezárt<strong id="done">0</strong></div>
+</div>
+
+<div class="card">
+<h2>Társasház hozzáadása</h2>
+<form id="propertyForm">
+<div class="formgrid">
+<div class="field">
+<label>Társasház neve</label>
+<input id="propertyName" required maxlength="150">
+</div>
+<div class="field">
+<label>Teljes cím</label>
+<input id="propertyAddress" required maxlength="250">
+</div>
+</div>
+<div class="actions">
+<button class="primary" type="submit">Társasház hozzáadása</button>
+</div>
+<p id="propertyMessage" class="error"></p>
+</form>
+</div>
+
+<div class="card">
+<h2>Hibabejelentések</h2>
+<div class="filters">
+<input id="search" placeholder="Keresés név vagy cím alapján">
+<select id="filterProperty">
+<option value="">Minden társasház</option>
+</select>
+<select id="filterStatus">
+<option value="">Minden státusz</option>
+<option>Új</option>
+<option>Folyamatban</option>
+<option>Lezárt</option>
+</select>
+<button class="secondary" onclick="exportCSV()">CSV export</button>
+</div>
+<div class="tablewrap">
+<table>
+<thead>
+<tr>
+<th>Azonosító</th><th>Bejelentő</th><th>Társasház</th>
+<th>Kategória</th><th>Státusz</th><th>Művelet</th>
+</tr>
+</thead>
+<tbody id="reportList"></tbody>
+</table>
+</div>
+</div>
+</section>
+</main>
+<footer>© 2026 Társasház Manager</footer>
+
+<script>
+const SUPABASE_URL = "https://hvilputaqejrjdtwsuhp.supabase.co";
+const SUPABASE_KEY = "sb_publishable_QYCJGFvbQ5iwLMIgRZ8PqA_KGiepRqy";
+
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let isAdmin=false;
+let reports=[];
+let properties=[];
+
+function showPage(page){
+if(page==="admin"&&!isAdmin)page="login";
+["homePage","loginPage","adminPage"].forEach(id=>document.getElementById(id).classList.add("hidden"));
+document.getElementById(page==="home"?"homePage":page==="login"?"loginPage":"adminPage").classList.remove("hidden");
+if(page==="home")loadProperties();
+if(page==="admin")loadAdminData();
+window.scrollTo(0,0);
+}
+
+async function loadProperties(){
+const select=document.getElementById("property");
+const {data,error}=await db.from("properties").select("id,name,address").eq("active",true).order("name");
+if(error){
+select.innerHTML='<option value="">Nem sikerült betölteni</option>';
+document.getElementById("publicError").textContent="Adatbázishiba: "+error.message;
+return;
+}
+properties=data||[];
+select.innerHTML='<option value="">Válasszon társasházat</option>';
+properties.forEach(p=>{
+const o=document.createElement("option");
+o.value=p.id;
+o.textContent=p.name+" – "+p.address;
+select.appendChild(o);
+});
+}
+
+document.getElementById("reportForm").addEventListener("submit",async e=>{
+e.preventDefault();
+const button=e.submitter;
+button.disabled=true;
+button.textContent="Küldés...";
+const report={
+property_id:document.getElementById("property").value,
+name:document.getElementById("name").value.trim(),
+email:document.getElementById("email").value.trim(),
+phone:document.getElementById("phone").value.trim(),
+floor:document.getElementById("floor").value.trim(),
+apartment:document.getElementById("apartment").value.trim(),
+category:document.getElementById("category").value,
+priority:document.getElementById("priority").value,
+description:document.getElementById("description").value.trim()
+};
+const {data,error}=await db.from("reports").insert(report).select("id").single();
+button.disabled=false;
+button.textContent="Bejelentés elküldése";
+if(error){
+document.getElementById("publicError").textContent="Sikertelen beküldés: "+error.message;
+return;
+}
+document.getElementById("publicError").textContent="";
+document.getElementById("success").textContent="Sikeres bejelentés! Azonosító: "+data.id;
+document.getElementById("success").classList.remove("hidden");
+e.target.reset();
+await loadProperties();
+window.scrollTo({top:0,behavior:"smooth"});
+});
+
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+e.preventDefault();
+const errorBox=document.getElementById("loginError");
+errorBox.textContent="";
+const {error}=await db.auth.signInWithPassword({
+email:document.getElementById("adminEmail").value,
+password:document.getElementById("adminPassword").value
+});
+if(error){
+errorBox.textContent="Hibás belépési adatok.";
+return;
+}
+const {data:allowed,error:checkError}=await db.rpc("is_admin");
+if(checkError||!allowed){
+await db.auth.signOut();
+errorBox.textContent="Nincs adminisztrátori jogosultsága.";
+return;
+}
+isAdmin=true;
+document.getElementById("adminPassword").value="";
+showPage("admin");
+});
+
+async function logout(){
+await db.auth.signOut();
+isAdmin=false;
+reports=[];
+showPage("home");
+}
+
+async function loadAdminData(){
+if(!isAdmin)return;
+const [pr,rr]=await Promise.all([
+db.from("properties").select("*").order("name"),
+db.from("reports").select("*,properties(name,address)").order("created_at",{ascending:false})
+]);
+if(pr.error||rr.error){
+alert("Nem sikerült betölteni az adatokat.");
+return;
+}
+properties=pr.data||[];
+reports=rr.data||[];
+renderProperties();
+renderReports();
+}
+
+function renderProperties(){
+const select=document.getElementById("filterProperty");
+const selected=select.value;
+select.innerHTML='<option value="">Minden társasház</option>';
+properties.forEach(p=>{
+const o=document.createElement("option");
+o.value=p.id;o.textContent=p.name;select.appendChild(o);
+});
+select.value=selected;
+}
+
+document.getElementById("propertyForm").addEventListener("submit",async e=>{
+e.preventDefault();
+if(!isAdmin)return;
+const {error}=await db.from("properties").insert({
+name:document.getElementById("propertyName").value.trim(),
+address:document.getElementById("propertyAddress").value.trim()
+});
+const msg=document.getElementById("propertyMessage");
+if(error){msg.textContent="Hiba: "+error.message;return;}
+msg.textContent="A társasház sikeresen hozzáadva.";
+e.target.reset();
+await loadAdminData();
+});
+
+function renderReports(){
+if(!isAdmin)return;
+const search=document.getElementById("search").value.toLowerCase();
+const sf=document.getElementById("filterStatus").value;
+const pf=document.getElementById("filterProperty").value;
+const filtered=reports.filter(r=>{
+const text=[r.name,r.email,r.id,r.properties?.name,r.properties?.address,r.category].join(" ").toLowerCase();
+return text.includes(search)&&(!sf||r.status===sf)&&(!pf||r.property_id===pf);
+});
+const list=document.getElementById("reportList");
+list.replaceChildren();
+filtered.forEach(r=>{
+const tr=document.createElement("tr");
+function cell(value){
+const td=document.createElement("td");
+td.textContent=value||"-";
+tr.appendChild(td);
+}
+cell(r.id);cell(r.name);cell(r.properties?.name);cell(r.category);
+const statusCell=document.createElement("td");
+const badge=document.createElement("span");
+badge.className="status "+(r.status==="Lezárt"?"done":r.status==="Folyamatban"?"progress":"");
+badge.textContent=r.status;
+statusCell.appendChild(badge);tr.appendChild(statusCell);
+const actions=document.createElement("td");
+const select=document.createElement("select");
+["Új","Folyamatban","Lezárt"].forEach(s=>{
+const o=document.createElement("option");o.value=s;o.textContent=s;o.selected=r.status===s;select.appendChild(o);
+});
+select.addEventListener("change",async()=>{
+const {error}=await db.from("reports").update({status:select.value}).eq("id",r.id);
+if(error)alert("Nem sikerült módosítani.");
+await loadAdminData();
+});
+actions.appendChild(select);
+const detail=document.createElement("button");
+detail.className="secondary small";detail.textContent="Részletek";
+detail.onclick=()=>alert(
+"Azonosító: "+r.id+"\nBejelentő: "+r.name+"\nE-mail: "+r.email+
+"\nTelefon: "+(r.phone||"-")+"\nTársasház: "+(r.properties?.name||"-")+
+"\nCím: "+(r.properties?.address||"-")+"\nEmelet: "+(r.floor||"-")+
+"\nLakás: "+(r.apartment||"-")+"\nKategória: "+r.category+
+"\nSürgősség: "+r.priority+"\nLeírás: "+r.description+
+"\nDátum: "+new Date(r.created_at).toLocaleString("hu-HU")
+);
+actions.appendChild(detail);
+const del=document.createElement("button");
+del.className="danger small";del.textContent="Törlés";
+del.onclick=async()=>{
+if(!confirm("Biztosan törlöd a bejelentést?"))return;
+const {error}=await db.from("reports").delete().eq("id",r.id);
+if(error){alert("A törlés sikertelen.");return;}
+await loadAdminData();
+};
+actions.appendChild(del);tr.appendChild(actions);list.appendChild(tr);
+});
+document.getElementById("total").textContent=reports.length;
+document.getElementById("progress").textContent=reports.filter(r=>r.status==="Folyamatban").length;
+document.getElementById("done").textContent=reports.filter(r=>r.status==="Lezárt").length;
+}
+
+document.getElementById("search").addEventListener("input",renderReports);
+document.getElementById("filterStatus").addEventListener("change",renderReports);
+document.getElementById("filterProperty").addEventListener("change",renderReports);
+
+function exportCSV(){
+if(!isAdmin)return;
+const rows=[
+["Azonosító","Bejelentő","Email","Társasház","Cím","Kategória","Sürgősség","Leírás","Státusz","Dátum"],
+...reports.map(r=>[r.id,r.name,r.email,r.properties?.name,r.properties?.address,r.category,r.priority,r.description,r.status,r.created_at])
+];
+const csv=rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\n");
+const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");a.href=url;a.download="tarsashazi_bejelentesek.csv";a.click();
+URL.revokeObjectURL(url);
+}
+
+async function init(){
+await loadProperties();
+const {data}=await db.auth.getSession();
+if(data.session){
+const {data:allowed}=await db.rpc("is_admin");
+if(allowed){isAdmin=true;showPage("admin");}
+else await db.auth.signOut();
+}
+}
+
+if(SUPABASE_URL.includes("IDE_KERUL")){
+document.getElementById("publicError").textContent="A Supabase URL és Publishable key beállítása szükséges.";
+}else{
+init();
+}
+</script>
+</body>
+</html>
